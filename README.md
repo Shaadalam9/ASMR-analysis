@@ -23,7 +23,7 @@ flowchart LR
     A --> C[(data_api/asmr_results.json<br/>not shared)]
     C --> D[asmr.analysis.publication<br/>derived measures, themes,<br/>tables, figures, clusters, UMAP]
     D --> E[(_output/analysis/<br/>enriched dataset)]
-    E --> F[asmr.analysis.supplementary<br/>label audit, diversification, models,<br/>duration reversal, robustness, cluster diagnostics]
+    E --> F[asmr.analysis.supplementary<br/>label audit, diversification, models,<br/>duration reversal, robustness,<br/>driving case study, cluster diagnostics]
     D --> G[figures/]
     F --> G
 ```
@@ -41,6 +41,8 @@ All numbers come from the API-only retrieval of 4 December 2026 (86,150 videos),
 **Pooled comparisons confound format with creator.** In a pooled model, videos under 10 minutes get 73.9% fewer views per day than 10 to 30 minute videos, and videos over 3 hours show no clear difference (+14%). Within the same channel the short-video gap is 7.6% and not significant, and videos over 3 hours get 193% more views per day. The pooled pattern holds on the videos and channels used by the within-channel model, and format explains only 12% of the variation within channels (`duration_reversal`, panel b).
 
 **The within-channel advantage of longer videos is stable.** It is present in all eight subsets (three upload periods, English and non-English videos, and without the most-viewed or most prolific channels): +16% to +35% for 30 to 60 minutes, +59% to +109% for 60 to 180 minutes, and +140% to +644% for videos over 3 hours. The within-channel result for short videos varies between -28% and +10% across subsets (`duration_robustness`).
+
+**Driving and car ASMR is a creator effect too.** A stricter title-only label finds 1,372 driving and car videos (1.6%) from 553 channels. They get a median of 1.57 views per day against 33.4 for all other videos. In the pooled model the label goes with 77.5% fewer views per day (95% CI -89.5% to -52.0%), but within the same channel the gap is 15% and not significant (-28.7% to +1.4%), and the like-rate gap falls from -29.7% to -1.7%. Two thirds of these videos come from specialist channels (at least half of their uploads carry the label), whose median average is 5,063 views per video against 47,818 for the channels of other videos. Uploads peaked in 2020 (344 videos, 4.8% of uploads) and fell to 0.4% in 2024 (`driving_case_study`).
 
 **Text labels are language dependent.** The English-lexical rules find at least one theme in 54.6% of English videos but only 41.3% of non-English videos. Adding non-English stems doubles whisper labels among non-English videos (9.4% to 18.7%) and nearly triples sleep labels (9.0% to 24.1%). The most common theme depends on whether descriptions are searched.
 
@@ -154,6 +156,11 @@ Views per day for videos with and without the driving label. Compare medians rat
 [![Stability of the duration associations](figures/duration_robustness.png)](https://htmlpreview.github.io/?https://github.com/Shaadalam9/ASMR-analysis/blob/main/figures/duration_robustness.html)
 The same pooled and within-channel ratios, one panel per duration bucket, in eight subsets: all videos, three upload periods, English and non-English videos, and the corpus without the 1% of channels with the most views or the most uploads.
 
+### Driving and car ASMR (case study)
+
+[![Driving and car ASMR](figures/driving_case_study.png)](https://htmlpreview.github.io/?https://github.com/Shaadalam9/ASMR-analysis/blob/main/figures/driving_case_study.html)
+(a) Videos with the title-only driving and car label per upload year (bars) and their share of all uploads (line); 2026 covers January to August. (b) Percentage difference in views per day associated with the label in the pooled model, the pooled model on the within-channel sample, and the within-channel model, with 95% confidence intervals from channel-clustered standard errors.
+
 ### Clusters (exploratory)
 
 [![K-means elbow curve](figures/kmeans_elbow_both.png)](https://htmlpreview.github.io/?https://github.com/Shaadalam9/ASMR-analysis/blob/main/figures/kmeans_elbow_both.html)
@@ -215,6 +222,7 @@ asmr/                           Python package (run modules with `python -m ...`
       models.py                 Multivariable models with year and channel fixed effects
       reversal.py               Means versus medians and pooled versus within-channel duration figure
       robustness.py             Stability of the duration associations across subsets
+      driving.py                Case study of driving and car ASMR (title-only label, comparison, models)
       cluster_diagnostics.py    Cluster-number diagnostics and stability
       statistics.py             Gini, shares, entropy and HHI
       shared.py                 Paths, data loading and figure/table export
@@ -363,11 +371,11 @@ Add `--no-clustering` to skip k-means, PCA, UMAP and the elbow curve, and `--no-
 
 The main machine readable outputs are written to `_output/analysis/`. Publication copies of figures are also written to `figures/`.
 
-The supplementary analyses (theme-label audit, diversification and concentration measures, multivariable models, duration robustness and cluster-number diagnostics) are produced from the enriched dataset written by `asmr.analysis.publication`, so run that first:
+The supplementary analyses (theme-label audit, diversification and concentration measures, multivariable models, duration robustness, the driving and car case study and cluster-number diagnostics) are produced from the enriched dataset written by `asmr.analysis.publication`, so run that first:
 
 ```bash
 uv run python -m asmr.analysis.supplementary            # all stages
-uv run python -m asmr.analysis.supplementary models     # or: measurement, ecosystem, models, models_title_only, cluster, reversal, robustness
+uv run python -m asmr.analysis.supplementary models     # or: measurement, ecosystem, models, models_title_only, cluster, reversal, robustness, driving
 ```
 
 Outputs are written to `_output/analysis/extra/` and `figures/`. The `cluster` stage fits k means for k = 2 to 20 and takes about ten to twenty minutes.
@@ -497,7 +505,7 @@ The reported themes are Boolean textual indicators derived from lowercased title
 * visual triggers
 * driving
 
-These are not manually verified audiovisual content categories. The dataset is multilingual, but the reported theme rules are primarily English lexical rules. Consequently, prevalence can be underestimated for creators who use equivalent labels only in other languages. The exact regular expressions are versioned in `utils/preprocessing.py`.
+These are not manually verified audiovisual content categories. The broad driving rule also searches descriptions and matches phrases unrelated to driving; the `driving` stage of the supplementary analyses uses a stricter title-only label instead. The dataset is multilingual, but the reported theme rules are primarily English lexical rules. Consequently, prevalence can be underestimated for creators who use equivalent labels only in other languages. The exact regular expressions are versioned in `utils/preprocessing.py`.
 
 The optional `spacy` mode is retained for exploratory work. It is not the publication default and fails explicitly if the requested model is unavailable.
 
@@ -538,6 +546,7 @@ Run after `asmr.analysis.publication`. Each stage writes CSV tables to `_output/
 | `cluster` | Which number of clusters is supported, and how stable is it? | `kmeans_k_diagnostics.csv`, `kmeans_per_cluster_silhouette.csv`, figure `kmeans_k_diagnostics` |
 | `reversal` | Do means and medians, and pooled and within-channel models, disagree about duration? (run after `models`) | `duration_mean_vs_median.csv`, figure `duration_reversal` |
 | `robustness` | Do the duration associations hold across periods, languages and after excluding prolific channels? | `duration_robustness.csv`, figure `duration_robustness` |
+| `driving` | Who makes driving and car ASMR, and does its low attention hold within channels? Uses a stricter title-only label (the broad `has_drive` rule also matches description warnings such as "do not listen while driving", "hard drive" and "drive-thru"). | `driving_overview.csv`, `driving_by_year.csv`, `driving_by_duration.csv`, `driving_models.csv`, `driving_label_vs_theme_rule.csv`, figure `driving_case_study` |
 
 `theme_validation_sample_to_annotate.csv` holds 20 flagged and 20 unflagged videos per theme for manual annotation. No manual precision or recall figure is reported yet.
 

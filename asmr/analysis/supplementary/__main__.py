@@ -14,10 +14,12 @@ Stages:
     cluster            cluster-number diagnostics and stability for k-means
     reversal           means versus medians and pooled versus within-channel duration figure (needs ``models``)
     robustness         stability of the duration associations across periods, languages and prolific channels
+    driving            case study of driving and car ASMR (title-only label, comparison, models)
 """
 import sys
 
 from asmr.analysis.supplementary.cluster_diagnostics import cluster_diagnostics
+from asmr.analysis.supplementary.driving import driving_case_study
 from asmr.analysis.supplementary.ecosystem import ecosystem_structure
 from asmr.analysis.supplementary.measurement import measurement_audit
 from asmr.analysis.supplementary.models import models, models_title_only
@@ -33,6 +35,7 @@ STAGES = {
     "cluster": cluster_diagnostics,
     "reversal": reversal_figure,
     "robustness": duration_robustness,
+    "driving": driving_case_study,
 }
 
 
