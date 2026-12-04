@@ -79,13 +79,22 @@ class Preprocessing():
         return parsed.astimezone(timezone.utc)
 
     def normalize_language_code(self, lang: Any) -> str:
-        """Map short codes (en, jp, tl, ...) to human-readable language names."""
+        """Map language codes to human-readable language names, grouped by base language.
+
+        Regional variants such as ``en-US``, ``es-419`` or ``pt-BR`` are grouped under their base language
+        (English, Spanish, Portuguese), and ``zxx`` (YouTube's "no linguistic content") gets its own label.
+        """
         if not isinstance(lang, str):
             code = "unknown"
         else:
-            code = lang.strip().lower() or "unknown"
+            code = lang.strip().lower().replace("_", "-") or "unknown"
+        if code == "zxx":
+            return "No linguistic content"
 
-        label = tool_class.get_language_name(code)
+        base = code.split("-")[0]
+        label = tool_class.get_language_name(base)
+        if label == "Unknown":
+            label = tool_class.get_language_name(code)
         if label != "Unknown" or code == "unknown":
             return label
 

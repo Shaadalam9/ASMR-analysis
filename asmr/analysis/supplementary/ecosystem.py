@@ -101,11 +101,11 @@ def plot_ecosystem(by_year: pd.DataFrame, d: pd.DataFrame) -> None:
     fig.update_yaxes(title_text="Non-English uploads (%)", row=1, col=2, secondary_y=False)
     fig.update_yaxes(title_text="Language categories", row=1, col=2, secondary_y=True)
     fig.add_trace(go.Scatter(x=yr, y=by_year["theme_entropy_norm"], mode="lines+markers",
-                             name="Normalised theme entropy"), row=2, col=1, secondary_y=False)
+                             name="Normalized theme entropy"), row=2, col=1, secondary_y=False)
     fig.add_trace(go.Scatter(x=yr, y=by_year["mean_theme_labels"], mode="lines+markers",
                              name="Mean theme labels per video", line=dict(dash="dash")), row=2, col=1,
                   secondary_y=True)
-    fig.update_yaxes(title_text="Normalised theme entropy", row=2, col=1, secondary_y=False)
+    fig.update_yaxes(title_text="Normalized theme entropy", row=2, col=1, secondary_y=False)
     fig.update_yaxes(title_text="Mean labels per video", row=2, col=1, secondary_y=True)
     channel_views = d.dropna(subset=["channel_id"]).groupby("channel_id")["views"].sum().to_numpy()
     for label, vals in (("Videos", d["views"].dropna().to_numpy()), ("Channels", channel_views)):

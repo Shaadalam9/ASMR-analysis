@@ -2,9 +2,7 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23398907.svg)](https://doi.org/10.5281/zenodo.23398907)
 
-Code for collecting, enriching and analysing metadata of explicitly labelled ASMR videos on YouTube, and for reproducing the figures, tables and supplementary analyses of:
-
-> Alam, M. S., and Bazilinskyy, P. (2026). *Nineteen years of ASMR on YouTube: A multilingual, theme-level analysis of 90,189 videos*. Manuscript in preparation.
+Code for collecting, enriching and analysing metadata of explicitly labelled ASMR videos on YouTube, and for reproducing the figures, tables and supplementary analyses of a manuscript by Md Shadab Alam and Pavlo Bazilinskyy (2026), currently under double-anonymous review. Its title is not given here until the review is over.
 
 This is a descriptive platform-metadata study. It describes what is produced and how attention is distributed. It does not measure viewers, sleep quality, wellbeing, subjective ASMR experiences, or causal effects.
 
@@ -12,19 +10,17 @@ This is a descriptive platform-metadata study. It describes what is produced and
 
 ## What we did
 
-1. **Collected** 90,189 videos whose titles contain "ASMR", uploaded between 1 January 2008 and 31 August 2026 (18,126 channels, 81 language categories), using the YouTube Data API in three-month windows plus `pytubefix` search as a supplementary route.
-2. **Enriched** the records with duration, views, likes, upload date, language labels, title-style features and ten rule-based textual theme labels.
-3. **Described** the corpus: language, duration, engagement, themes and monthly growth.
+1. **Built a sampling frame** of 93,785 video identifiers for the query "ASMR", uploaded between 1 January 2008 and 31 August 2026, in consecutive three-month upload windows. The frame came from an earlier collection that combined YouTube Data API search with `pytubefix` search (see [Collect a new dataset](#collect-a-new-dataset) for why we no longer use `pytubefix`).
+2. **Re-retrieved all metadata through the official YouTube Data API only** (`asmr.collection.refresh_api`) on 4 December 2026, 14:17 to 14:23 UTC, with one API key and 2,191 requests: no search, scraping or downloads. All counts therefore form one cross-section. 86,467 videos were still available; after the inclusion rules (title contains "asmr", at least 59 seconds, uploaded in the study window) **86,150 videos from 15,666 channels in 89 language categories** remain.
+3. **Derived** views per day (relative to the retrieval time), engagement, duration buckets, language (creator-declared, grouped by base language), title-style features and ten rule-based textual theme labels.
 4. **Measured** how supply diversified over time and how concentrated attention is (Gini coefficients, top shares, Herfindahl-Hirschman index, entropy).
-5. **Compared** how duration, themes, language and title style relate to views per day and engagement, with pooled models, models with upload-year fixed effects, and models with channel fixed effects, and checked those results in subsets of the corpus.
+5. **Compared** how duration, themes, language and title style relate to views per day and engagement, with pooled models, a pooled model on the matched sample, and models with channel fixed effects, and checked the results in eight subsets.
 6. **Audited** the text labels and the clustering for sensitivity to language, text field, scaling and the number of clusters.
 
 ```mermaid
 flowchart LR
-    A[asmr.collection.discover<br/>discover videos] --> B[asmr.collection.enrich_metadata<br/>refresh metadata]
-    B --> C[(data/asmr_results.json)]
-    A --> C
-    R[asmr.collection.recover_ids<br/>recover missing IDs] --> C
+    I[(video ids<br/>sampling frame)] --> A[asmr.collection.refresh_api<br/>official API only, one key]
+    A --> C[(data_api/asmr_results.json<br/>not shared)]
     C --> D[asmr.analysis.publication<br/>derived measures, themes,<br/>tables, figures, clusters, UMAP]
     D --> E[(_output/analysis/<br/>enriched dataset)]
     E --> F[asmr.analysis.supplementary<br/>label audit, diversification, models,<br/>duration reversal, robustness, cluster diagnostics]
@@ -34,27 +30,27 @@ flowchart LR
 
 ## Main findings
 
-All numbers come from the deposited snapshot and the fixed reference date of 1 September 2026. The figures behind each finding are in the [figure gallery](#figure-gallery).
+All numbers come from the API-only retrieval of 4 December 2026 (86,150 videos), with views per day measured up to the retrieval time. The figures behind each finding are in the [figure gallery](#figure-gallery).
 
-**The genre broadened and diversified.** Active channels grew from 285 (2008 to 2011) to 8,248 (2020 to 2023). The share of uploads from the most prolific 1% of channels fell from 83.9% to 18.9%. The non-English share rose from 6.3% to about one third, and the normalised entropy of theme labels rose from 0.65 to 0.93, also when computed for English videos only (`ecosystem_diversification`).
+**The genre broadened and diversified.** Active channels grew from 302 (2008 to 2011) to 6,866 (2020 to 2023). The share of uploads from the most prolific 1% of channels fell from 85.3% to 28.4% (18.5% in 2024 to 2026). The non-English share rose from 3.2% to 34.2%, the number of language categories in a period from 21 to 62, and the normalised entropy of theme labels from 0.65 to 0.93 (`ecosystem_diversification`).
 
-**Attention is extremely concentrated.** The Gini coefficient of views across videos is 0.92. The top 1% of videos hold 49.4% of all views, and the top 1% of channels hold 67.3%. The median video gets 21.9 views per day against a mean of 1,038 (`ecosystem_diversification`, `duration_vs_views`).
+**Attention is extremely concentrated.** The Gini coefficient of views across videos is 0.91. The top 1% of videos hold 48.1% of all views, the top 10% hold 85.5%, and the top 1% of channels hold 64.4%. The median video gets 31.8 views per day against a mean of 1,307, and 62% of channels uploaded a single labelled ASMR video (`ecosystem_diversification`, `duration_vs_views`).
 
-**Means mislead.** Videos under 10 minutes have the highest mean views per day (1,853) but the lowest median (1.2), a mean-to-median ratio of about 1,600 (`duration_reversal`, panel a). The ranking of themes also changes between means and medians.
+**Means mislead.** Videos under 10 minutes have the highest mean views per day (2,684) but the lowest median (1.4), a mean 1,939 times the median (`duration_reversal`, panel a). Ranked by mean, mukbang and no-talking videos lead; ranked by median, ear-focused, sleep and role-play videos lead.
 
-**Pooled comparisons confound format with creator.** In a pooled model, videos under 10 minutes have about 76% fewer views per day than 10 to 30 minute videos. Within the same channel the difference is small (about 5% in the full sample), and videos over 180 minutes have about 130% more views per day. The same pattern holds on the videos and channels used by the within-channel model (`duration_reversal`, panel b).
+**Pooled comparisons confound format with creator.** In a pooled model, videos under 10 minutes get 73.9% fewer views per day than 10 to 30 minute videos, and videos over 3 hours show no clear difference (+14%). Within the same channel the short-video gap is 7.6% and not significant, and videos over 3 hours get 193% more views per day. The pooled pattern holds on the videos and channels used by the within-channel model, and format explains only 12% of the variation within channels (`duration_reversal`, panel b).
 
-**The within-channel advantage of longer videos is stable.** It is present for English and non-English videos, in all three upload periods, and after excluding the channels with the most views or uploads. The within-channel result for short videos is less stable and varies between about -29% and +12% across subsets (`duration_robustness`).
+**The within-channel advantage of longer videos is stable.** It is present in all eight subsets (three upload periods, English and non-English videos, and without the most-viewed or most prolific channels): +16% to +35% for 30 to 60 minutes, +59% to +109% for 60 to 180 minutes, and +140% to +644% for videos over 3 hours. The within-channel result for short videos varies between -28% and +10% across subsets (`duration_robustness`).
 
-**Text labels are language dependent.** The English-lexical rules find at least one theme in 54.5% of English videos but only 35.7% of non-English videos. The most common theme depends on whether descriptions are searched (sleep for full text, role play for titles). Extending two rules to ten other languages more than doubles their prevalence among non-English videos without changing their growth profile.
+**Text labels are language dependent.** The English-lexical rules find at least one theme in 54.6% of English videos but only 41.3% of non-English videos. Adding non-English stems doubles whisper labels among non-English videos (9.4% to 18.7%) and nearly triples sleep labels (9.0% to 24.1%). The most common theme depends on whether descriptions are searched.
 
-**Cluster structure is weak.** After log-scaling the numeric inputs, k-means is best at k = 4 (silhouette 0.29, Davies-Bouldin 1.14, resampling ARI 0.995). The clusters separate mainly by attention regime and duration, not by subgenre (`kmeans_k_diagnostics`, `cluster_umap_full_static_umap_full`).
+**Cluster structure is weak.** After log-scaling the numeric inputs, k-means is best at k = 4 among k = 2 to 20 (silhouette 0.30, Davies-Bouldin 1.12, resampling ARI 0.996). The clusters separate mainly by attention regime and duration (a large mainstream group of longer videos, a low-attention tail, a group of very short videos with high daily views, and a small group with almost no likes), not by subgenre (`kmeans_k_diagnostics`, `cluster_umap_full_static_umap_full`).
 
 ## Figure gallery
 
-> **Note:** The interactive figures are displayed using `htmlpreview.github.io`, which may be blocked on some institutional or education networks. If an interactive figure does not open, try another network or download the corresponding `.html` file from the [`figures/`](figures/) folder and open it in a browser. Plotly.js is loaded from a CDN, so an internet connection is needed.
+> **Note:** The interactive figures are displayed using `htmlpreview.github.io`, which may be blocked on some institutional or education networks. If an interactive figure does not open, try another network or download the corresponding `.html` file from the [`figures/`](figures/) folder and open it in a browser.
 
-Every figure is made with Plotly and written to [`figures/`](figures/) as interactive HTML, PNG and EPS. Click a picture to open the interactive version.
+Every figure is made with Plotly and written to [`figures/`](figures/) as interactive HTML, PNG and EPS. Click a picture to open the interactive version. Plotly.js is embedded in each HTML file, so the interactive figures also work offline once downloaded.
 
 ### Corpus overview
 
@@ -73,18 +69,13 @@ Number of videos uploaded per month. *Note:* the most recent months are thinly s
 [![Duration against views](figures/duration_vs_views.png)](https://htmlpreview.github.io/?https://github.com/Shaadalam9/ASMR-analysis/blob/main/figures/duration_vs_views.html)
 Log-log density heatmap (70 by 70 bins) of video duration against cumulative views. Colour is the logarithm of the number of videos in a cell. Videos with missing or zero duration or views cannot be shown on logarithmic axes.
 
-[Duration against views, interactive scatter](https://htmlpreview.github.io/?https://github.com/Shaadalam9/ASMR-analysis/blob/main/figures/duration_vs_views_interactive.html)
-Interactive version of the duration-against-views plot for browsing individual videos. *Note:* HTML only; the image links to the interactive file.
-
 [![Q-Q plot of log10 views](figures/log_views_qq_plot.png)](https://htmlpreview.github.io/?https://github.com/Shaadalam9/ASMR-analysis/blob/main/figures/log_views_qq_plot.html)
 Quantile-quantile plot of log10 views against the normal distribution. Departures in both tails show that even the logarithm of views is not normally distributed.
-
 
 ### Supply and concentration of attention
 
 [![Structure of supply and attention over time](figures/ecosystem_diversification.png)](https://htmlpreview.github.io/?https://github.com/Shaadalam9/ASMR-analysis/blob/main/figures/ecosystem_diversification.html)
 Four panels: (a) uploads and active channels per year (log scale); (b) non-English share of uploads and number of language categories; (c) normalised theme entropy and mean number of theme labels per video; (d) Lorenz curves of cumulative views across videos and channels with Gini coefficients. *Note:* 2026 covers January to August only.
-
 
 ### Language and title style
 
@@ -102,7 +93,6 @@ Mean views by title-length bucket (up to 5, 6 to 10, 11 to 20, and over 20 words
 
 [![Title length and engagement](figures/title_length_mean_engagement_rate.png)](https://htmlpreview.github.io/?https://github.com/Shaadalam9/ASMR-analysis/blob/main/figures/title_length_mean_engagement_rate.html)
 Mean engagement rate by the same title-length buckets.
-
 
 ### Theme labels over time
 
@@ -139,7 +129,6 @@ Number of videos per upload year that match the driving rule.
 [![Driving videos per year (legacy name)](figures/drive_trend_overall_fig.png)](https://htmlpreview.github.io/?https://github.com/Shaadalam9/ASMR-analysis/blob/main/figures/drive_trend_overall_fig.html)
 Copy of the driving trend under the legacy file name used by earlier runs, kept for compatibility.
 
-
 ### Theme labels and attention
 
 [![Views per day with and without whisper](figures/has_whisper_views_per_day_boxplot.png)](https://htmlpreview.github.io/?https://github.com/Shaadalam9/ASMR-analysis/blob/main/figures/has_whisper_views_per_day_boxplot.html)
@@ -157,7 +146,6 @@ Views per day for videos with and without the binaural / 3D audio label. Compare
 [![Views per day with and without driving](figures/has_drive_views_per_day_boxplot.png)](https://htmlpreview.github.io/?https://github.com/Shaadalam9/ASMR-analysis/blob/main/figures/has_drive_views_per_day_boxplot.html)
 Views per day for videos with and without the driving label. Compare medians rather than means, because views per day is heavily skewed.
 
-
 ### Format, creators and attention (duration)
 
 [![Means versus medians and pooled versus within-channel duration associations](figures/duration_reversal.png)](https://htmlpreview.github.io/?https://github.com/Shaadalam9/ASMR-analysis/blob/main/figures/duration_reversal.html)
@@ -165,7 +153,6 @@ Views per day for videos with and without the driving label. Compare medians rat
 
 [![Stability of the duration associations](figures/duration_robustness.png)](https://htmlpreview.github.io/?https://github.com/Shaadalam9/ASMR-analysis/blob/main/figures/duration_robustness.html)
 The same pooled and within-channel ratios, one panel per duration bucket, in eight subsets: all videos, three upload periods, English and non-English videos, and the corpus without the 1% of channels with the most views or the most uploads.
-
 
 ### Clusters (exploratory)
 
@@ -188,7 +175,7 @@ Sampled two-dimensional UMAP projection of the feature space (text, duration, en
 UMAP projection with labelled clusters and ellipses, downsampled for the browser.
 
 [![UMAP of all videos](figures/cluster_umap_full_static_umap_full.png)](figures/cluster_umap_full_static_umap_full.png)
-Static UMAP of all 90,189 videos coloured by cluster. *Note:* PNG and EPS only, because it is too large for an interactive version.
+Static UMAP of all 86,150 videos coloured by cluster. *Note:* PNG and EPS only, because it is too large for an interactive version.
 
 [![Cluster sizes, PCA run](figures/cluster_sizes_pca.png)](https://htmlpreview.github.io/?https://github.com/Shaadalam9/ASMR-analysis/blob/main/figures/cluster_sizes_pca.html)
 Number of videos per cluster in the run whose two-dimensional embedding is PCA.
@@ -211,6 +198,7 @@ asmr/                           Python package (run modules with `python -m ...`
     discover.py                 Windowed video discovery and initial metadata collection
     enrich_metadata.py          Optional refresh of existing metadata and video statistics
     recover_ids.py              Recovery of identifiers missing from the main JSON file
+    refresh_api.py              Re-retrieval of known videos through the official API only (one key)
   processing/
     preprocessing.py            Derived measures, title features, language normalisation, theme labels
     keywords.py                 Keyword and lemma analysis, word-cloud pipelines
@@ -219,6 +207,8 @@ asmr/                           Python package (run modules with `python -m ...`
     publication.py              Publication pipeline: measures, tables, figures, clustering, UMAP
     summaries.py                Descriptive summary tables and temporal counts
     clustering.py               Shared TF-IDF preprocessor, k-means, PCA and UMAP
+    release.py                  Files for a dataset deposit and the supplementary package (see the warning below)
+    release_readme.txt          readme.txt template of the supplementary package
     supplementary/              Supplementary analyses (one module per stage)
       measurement.py            Theme-label audit
       ecosystem.py              Diversification and concentration of attention
@@ -239,7 +229,8 @@ pyproject.toml, uv.lock         Dependencies and lint configuration
 
 ## Reproducibility safeguards
 
-* `analysis_reference_date` is fixed to `2026-09-01T00:00:00Z`, so views per day and likes per day do not change simply because the analysis is rerun later.
+* `analysis_reference_date` is set to the retrieval time of the data (`2026-12-04T14:23:05Z` for the reported results), so views per day and likes per day refer to the same moment as the counts and do not change when the analysis is rerun.
+* The reported data were retrieved through the official YouTube Data API only, with one API key, in a single six-minute window, and every record stores its retrieval time and the source of its language label.
 * Theme detection defaults to the deterministic rule-based method. It does not change according to whether a local spaCy model is installed.
 * `force_recompute` defaults to `true`, so stale pickle files cannot silently determine results.
 * Randomised algorithms and word cloud layouts use the configured seed of 42.
@@ -247,7 +238,8 @@ pyproject.toml, uv.lock         Dependencies and lint configuration
 * Normality diagnostics are written to `_output/analysis/normality_tests.csv`.
 * Every analysis run writes `_output/analysis/reproducibility_manifest.json` with the input data SHA256 digest, record count, settings, Python version, and package versions.
 * Local configuration, credentials, raw data, caches, and generated output are excluded from version control.
-* The collection code redacts API keys from logged search errors, rotates keys on quota errors (HTTP 429), and stops early when both the Data API and `pytubefix` are unavailable instead of looping through empty windows.
+* `asmr.collection.refresh_api` uses one key and stops when its daily quota is used up. The older collection scripts can rotate several keys on quota errors (HTTP 429); do not use several API projects to exceed the quota (see [The `secret` file](#the-secret-file)).
+* Results that depend on ordering (for example which channels form the top 1%) break ties by channel identifier, so reruns give the same subsets.
 
 ## Requirements
 
@@ -267,13 +259,15 @@ The repository contains `.python-version`, `pyproject.toml`, and `uv.lock`. The 
 
 ## Data
 
-The code archive does not contain API credentials or the research dataset. Place the deposited dataset at:
+The repository contains neither API credentials nor YouTube data. YouTube's API Services terms do not allow redistributing the metadata or storing it for longer than 30 days without refreshing it, so the data behind the reported results are not shared here. To reproduce the analysis you need your own API key and a list of video identifiers; `asmr.collection.refresh_api` then fetches the metadata into `data_api/` (ignored by git):
 
-```text
-data/asmr_results.json
+```bash
+uv run python -m asmr.collection.refresh_api --ids <file with video ids> --out data_api --start 2008-01-01 --until 2026-08-31
 ```
 
-The expected structure is a JSON object keyed by YouTube video identifier:
+Set `data` in `config` to that folder and `analysis_reference_date` to the retrieval time printed in `data_api/refresh_report.json`. Because views, likes, titles and availability change, a new retrieval will give slightly different numbers from the reported ones. Delete or refresh `data_api/` within 30 days.
+
+The analysis reads `asmr_results.json`, a JSON object keyed by YouTube video identifier:
 
 ```json
 {
@@ -287,14 +281,16 @@ The expected structure is a JSON object keyed by YouTube video identifier:
     "likes": 4000,
     "uploadDate": "2020-01-01T12:00:00Z",
     "language": "en",
-    "languageSource": null,
+    "languageSource": "api:defaultAudioLanguage",
     "channel_average_views": 85000.0,
-    "metadataCollectedAt": null
+    "metadataCollectedAt": "2026-12-04T14:20:00+00:00"
   }
 }
 ```
 
-For exact reproduction of the reported results, use the deposited 90,189 video snapshot rather than recollecting current YouTube values. The snapshot used for the reported results has SHA256 digest `b1a25ec911d05fbcea923e74bf66b33cda03be3bf8088ae79b3a08516395ca41` (also written to `_output/analysis/reproducibility_manifest.json` on every run). YouTube statistics and availability change over time.
+Every analysis run writes `_output/analysis/reproducibility_manifest.json` with the SHA256 digest of the input file, the record count, the settings, the Python version and the package versions.
+
+An earlier snapshot of 90,189 videos (collected with the API and `pytubefix`, counts retrieved at different times) is archived at https://doi.org/10.5281/zenodo.23574347. It is not used for the current results.
 
 ## Configuration of project
 
@@ -312,11 +308,11 @@ The `config` file is ignored by git. The loader stops with an error if `config` 
 - **`date_after`**: Optional lower bound (YYYY-MM-DD) for the upload dates collected. `null` means from the start of the collection window.
 - **`date`**: Older single-date setting used as the upper bound when `date_before` is `null`.
 - **`date_window_months`**: Size in months of the upload-date windows that the YouTube API search is split into, to get around the cap of 5,000 results per search.
-- **`analysis_reference_date`**: Fixed date used as the denominator for daily rates (views per day, likes per day), so that rates are reproducible.
+- **`analysis_reference_date`**: Fixed date used as the denominator for daily rates (views per day, likes per day). Set it to the time the metadata were retrieved, so that rates refer to the same moment as the counts.
 - **`theme_detection_mode`**: Method for the textual theme labels. `rule_based` uses deterministic regular expressions. `spacy` is optional, exploratory, and fails explicitly if the model is unavailable.
 - **`theme_rule_version`**: Version of the theme rules, recorded in the outputs and caches.
 - **`force_recompute`**: Rebuild outputs instead of trusting cached files (good for reproducing results; set to `false` to reuse caches).
-- **`refresh_existing_statistics`**: Whether the enrichment step may overwrite existing view and like counts. Keep `false` to preserve the deposited values.
+- **`refresh_existing_statistics`**: Whether the older enrichment step may overwrite existing view and like counts. Keep `false` to preserve stored values.
 - **`random_seed`**: Seed for clustering, UMAP and sampling.
 - **`clustering_n_clusters`**: Number of k-means clusters used in the reported solution (4). Chosen with `python -m asmr.analysis.supplementary cluster`.
 - **`auto_open_plots`**: Set to `true` to open every saved HTML figure in the browser. Keep `false` for batch runs.
@@ -343,10 +339,11 @@ The file is a single JSON object:
 
 | Key | Used by | What for | Where to get it |
 |---|---|---|---|
-| `google-api-keys` | `asmr.collection.discover`, `asmr.collection.enrich_metadata`, `asmr.collection.recover_ids` | One or more YouTube Data API v3 keys. Several keys are rotated automatically when the daily quota of one key is used up. | Google Cloud Console; see below |
+| `google-api-keys` | `asmr.collection.discover`, `asmr.collection.enrich_metadata`, `asmr.collection.recover_ids` | YouTube Data API v3 keys. `refresh_api` uses one key (the first, or the one chosen with `--key-index`). The older collection scripts rotate several keys when one key's quota is used up; the API terms do not allow using several projects to get around quota limits, so use one key or ask Google for more quota. | Google Cloud Console; see below |
 
 Which keys you need depends on what you run:
-- **reproducing the analysis from the deposited dataset** (`analysis.py`, `asmr.analysis.supplementary`): none.
+- **running the analysis on data you already retrieved** (`analysis.py`, `asmr.analysis.supplementary`): none.
+- **re-retrieving metadata through the API only** (`asmr.collection.refresh_api`): one key in `google-api-keys`, or the environment variable `YOUTUBE_API_KEY`.
 - **collecting videos** (`main.py`, i.e. `asmr.collection.discover`): `google-api-keys`.
 - **refreshing metadata** (`asmr.collection.enrich_metadata`) and **recovering missing identifiers** (`asmr.collection.recover_ids`): `google-api-keys`. As an alternative, `enrich_metadata` reads the environment variable `YOUTUBE_API_KEY` and `recover_ids` reads `YOUTUBE_API_KEYS` (comma separated) or `YOUTUBE_API_KEY`.
 
@@ -356,11 +353,13 @@ The key is free. In the [Google Cloud Console](https://console.cloud.google.com/
 
 ## Reproduce the publication analysis
 
-With the deposited JSON snapshot in `data/asmr_results.json`, run:
+With the API data in the folder that `data` in `config` points to (see [Data](#data)), run:
 
 ```bash
 uv run python -m asmr.analysis.publication
 ```
+
+Add `--no-clustering` to skip k-means, PCA, UMAP and the elbow curve, and `--no-text-figures` to skip the word clouds and spaCy keyword counts. The verb word clouds and keyword counts need the spaCy model `en_core_web_sm` (`uv run python -m spacy download en_core_web_sm`); without it they are skipped with a warning.
 
 The main machine readable outputs are written to `_output/analysis/`. Publication copies of figures are also written to `figures/`.
 
@@ -399,6 +398,8 @@ Set valid date bounds in a local `config` file and provide a YouTube API key. Th
 uv run python -m asmr.collection.discover
 ```
 
+> **Warning:** `asmr.collection.discover`, `asmr.collection.enrich_metadata` and `asmr.collection.recover_ids` also use `pytubefix`, which reads YouTube's web pages. YouTube's Developer Policies forbid scraping (section III.E.6), so data collected this way may not be usable in publications. Use the Data API branch only, and retrieve metadata with `asmr.collection.refresh_api`.
+
 The API branch partitions the configured period into consecutive three month windows. The `pytubefix` branch uses YouTube search relevance ordering and is therefore a supplementary discovery route rather than a guarantee of complete platform coverage.
 
 A record is retained when:
@@ -411,11 +412,29 @@ A record is retained when:
 
 Search results are not a census of all YouTube content. API limits, ranking, removed videos, private videos, missing fields, and platform changes affect recall.
 
+## Refresh metadata through the official API only
+
+`asmr.collection.refresh_api` re-retrieves the metadata of videos whose identifiers you already have, using only the YouTube Data API v3 (`videos.list` and `channels.list`, 50 ids per request) and one API key. It does not search, scrape or download anything, and it stops when that key's daily quota is used up instead of switching keys. Each record carries the time it was retrieved (`metadataCollectedAt`) and the source of its language label (`languageSource`).
+
+```bash
+uv run python -m asmr.collection.refresh_api --ids data/asmr_results.json --out data_api --start 2008-01-01 --until 2026-08-31
+```
+
+It writes `data_api/asmr_results.json` in the format the analysis reads and `data_api/refresh_report.json` (requested, returned and kept videos, dropped records, quota used). Point `data` in `config` to that folder and set `analysis_reference_date` to the retrieval time, so that views per day refer to one common time. About 90,000 videos need about 2,200 requests.
+
+To run the analysis without the slow clustering and text figures:
+
+```bash
+uv run python -m asmr.analysis.publication --no-clustering --no-text-figures
+```
+
+Language codes are grouped by base language (`en-US` and `en-GB` count as English, `es-419` as Spanish, `pt-BR` as Portuguese), and YouTube's `zxx` code is kept as "No linguistic content".
+
 ## Create or refresh a metadata snapshot
 
-Do not run `asmr.collection.enrich_metadata`, `asmr.collection.discover`, or `asmr.collection.recover_ids` when reproducing the publication analysis from the deposited snapshot. These scripts can change the corpus or its metadata. For exact reproduction, run only the tests and `asmr.analysis.publication`.
+Do not run `asmr.collection.enrich_metadata`, `asmr.collection.discover`, or `asmr.collection.recover_ids` when reproducing the reported analysis; use `asmr.collection.refresh_api` instead. These scripts can change the corpus or its metadata. For exact reproduction, run only the tests and `asmr.analysis.publication`.
 
-To preserve deposited values, `refresh_existing_statistics` is `false` by default. To deliberately refresh views and likes for all existing records, create a local override:
+To preserve stored values, `refresh_existing_statistics` is `false` by default. To deliberately refresh views and likes for all existing records, create a local override:
 
 ```json
 {
@@ -460,8 +479,8 @@ The collection code uses the following order:
 2. YouTube `defaultLanguage`
 3. deterministic `langdetect` prediction from the concatenated title and description
 
-The selected source is stored in `languageSource` when available. The deposited 90,189 record publication snapshot retains the language labels but not their record level source field; the reproducibility manifest therefore reports the source as `unknown`. Language detection from short, mixed language, or creator supplied text can be inaccurate and should be interpreted as metadata level classification.
-Known code aliases are normalised to shared display names. Unrecognised nonempty codes are preserved rather than being merged with genuinely missing language values.
+The selected source is stored in `languageSource`. In the API-only data of 4 December 2026, 86,147 of 86,150 labels come from the creator-declared API fields and 3 from `langdetect`. The earlier 90,189 record snapshot retains the language labels but not their record level source field; the reproducibility manifest therefore reports the source as `unknown`. Language detection from short, mixed language, or creator supplied text can be inaccurate and should be interpreted as metadata level classification.
+Codes are grouped by base language (`en-US`, `en-GB` and `en-CA` count as English, `es-419` as Spanish, `pt-BR` as Portuguese, `zh-Hans` as Chinese), and YouTube's `zxx` code is kept as "No linguistic content". Known code aliases are normalised to shared display names. Unrecognised nonempty codes are preserved rather than being merged with genuinely missing language values.
 
 ## Theme labels
 
@@ -495,6 +514,8 @@ Before scaling, missing values in the three numeric clustering features are medi
 K means uses \(k=4\) (selected using silhouette, Davies Bouldin, and resampling stability diagnostics; see `python -m asmr.analysis.supplementary cluster`), seed 42, and ten initialisations. The numeric inputs are log transformed because raw duration, engagement, and views per day are heavy tailed and otherwise let a handful of extreme videos define whole clusters. UMAP is a visual projection of the fitted feature space, not a definitive taxonomy of ASMR subgenres. The two dimensional UMAP uses 50 TruncatedSVD components, 30 neighbours, minimum distance 0.1, cosine distance, and seed 42.
 
 ## Build a public dataset release
+
+> **Warning:** the release contains titles, descriptions, channel names and counts retrieved from YouTube. YouTube's API Services terms do not allow redistributing such data, so check the terms and your institution's policy before publishing a release.
 
 `asmr.analysis.release` turns the enriched dataset into the files for a repository deposit (for example Zenodo). Run it after `asmr.analysis.publication`:
 

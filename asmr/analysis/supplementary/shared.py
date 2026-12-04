@@ -51,12 +51,12 @@ def save_table(df: pd.DataFrame, name: str) -> None:
 
 
 def save_figure(fig: go.Figure, name: str, width: int = 1200, height: int = 800, scale: int = 3) -> None:
-    """Save a Plotly figure as interactive HTML (Plotly.js from the CDN), PNG and EPS in ``figures/``."""
+    """Save a Plotly figure as interactive HTML (Plotly.js embedded), PNG and EPS in ``figures/``."""
     fig.update_layout(
         template=common.get_configs("plotly_template"), plot_bgcolor="white", paper_bgcolor="white",
         font=dict(family=common.get_configs("font_family"), size=14), width=width, height=height,
     )
-    fig.write_html(os.path.join(FIG, f"{name}.html"), include_plotlyjs="cdn", full_html=True)
+    fig.write_html(os.path.join(FIG, f"{name}.html"), include_plotlyjs=True, full_html=True)
     try:
         fig.write_image(os.path.join(FIG, f"{name}.png"), width=width, height=height, scale=scale)
         fig.write_image(os.path.join(FIG, f"{name}.eps"), width=width, height=height)

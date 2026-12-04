@@ -8,7 +8,8 @@ from asmr.analysis.release import DICTIONARY
 from asmr.analysis.supplementary.robustness import _subsets, _top_channels
 from asmr.analysis.supplementary.statistics import gini, hhi, shannon, share_top
 from asmr.collection.discover import _is_quota_error, _safe_exc_text
-from asmr.processing.preprocessing import THEME_REGEX_PATTERNS
+from asmr.collection.refresh_api import parse_iso_duration, video_record
+from asmr.processing.preprocessing import THEME_REGEX_PATTERNS, Preprocessing
 
 
 class ConcentrationMeasureTests(unittest.TestCase):
@@ -92,3 +93,30 @@ class ReleaseTests(unittest.TestCase):
         self.assertTrue(hit("has_whisper", "Whispering for sleep"))
         self.assertTrue(hit("has_sleep", "ASMR for sleep"))
         self.assertFalse(hit("has_whisper", "A loud video"))
+
+
+class ApiRefreshTests(unittest.TestCase):
+    def test_iso_durations_are_converted_to_seconds(self):
+        self.assertEqual(parse_iso_duration("PT1H2M3S"), 3723)
+        self.assertEqual(parse_iso_duration("PT59S"), 59)
+        self.assertEqual(parse_iso_duration("P1DT2H"), 93600)
+        self.assertIsNone(parse_iso_duration(None))
+
+    def test_video_record_keeps_api_language_and_hidden_likes(self):
+        item = {"snippet": {"title": "ASMR test", "description": "", "channelId": "c", "channelTitle": "n",
+                            "publishedAt": "2020-01-01T00:00:00Z", "defaultAudioLanguage": "en-US"},
+                "statistics": {"viewCount": "10"}, "contentDetails": {"duration": "PT2M"}}
+        record = video_record(item, "2026-12-04T00:00:00Z")
+        self.assertEqual(record["duration"], 120)
+        self.assertIsNone(record["likes"])
+        self.assertEqual(record["languageSource"], "api:defaultAudioLanguage")
+        self.assertEqual(record["metadataCollectedAt"], "2026-12-04T00:00:00Z")
+
+
+class LanguageGroupingTests(unittest.TestCase):
+    def test_regional_variants_are_grouped_by_base_language(self):
+        p = Preprocessing()
+        self.assertEqual(p.normalize_language_code("en-US"), "English")
+        self.assertEqual(p.normalize_language_code("es-419"), "Spanish")
+        self.assertEqual(p.normalize_language_code("pt-BR"), "Portuguese")
+        self.assertEqual(p.normalize_language_code("zxx"), "No linguistic content")

@@ -3,8 +3,9 @@ import importlib.metadata as importlib_metadata
 import json
 import os
 import platform
+import sys
 import warnings
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 import numpy as np
 import pandas as pd
@@ -999,8 +1000,11 @@ def print_dataset_summary(df: pd.DataFrame) -> None:
 # Analytics pipeline: CSVs + figures
 # ---------------------------------------------------------------------------
 
-def run_analytics_pipeline(data: Dict[str, Any], text_source: str = "both") -> None:
-    """Run all analytics, write CSVs into output/analysis, and create Plotly figures."""
+def run_analytics_pipeline(data: Dict[str, Any], text_source: str = "both", include_clustering: bool = True) -> None:
+    """Run all analytics, write CSVs into output/analysis, and create Plotly figures.
+
+    With ``include_clustering=False`` the run stops before the k-means, PCA and UMAP steps.
+    """
     analysis_dir = os.path.join(common.output_dir, "analysis")
     os.makedirs(analysis_dir, exist_ok=True)
 
@@ -1139,6 +1143,10 @@ def run_analytics_pipeline(data: Dict[str, Any], text_source: str = "both") -> N
                     index=False,
                 )
                 viz_summary.plot_theme_trend_overall(trend_all, theme_col="drive")
+
+    if not include_clustering:
+        logger.info("Clustering skipped (--no-clustering).")
+        return
 
     # ------------------------------------------------------------------
     # KMeans clustering (PCA embedding) with PKL caching
@@ -1332,7 +1340,25 @@ def run_analytics_pipeline(data: Dict[str, Any], text_source: str = "both") -> N
 # MAIN — run wordclouds + analytics + spaCy keyword bar plot
 # ============================================================================
 
-def main() -> None:
+def _spacy_model_available(name: str) -> bool:
+    """Return True when the spaCy model ``name`` can be loaded."""
+    try:
+        import spacy
+        spacy.load(name)
+        return True
+    except (ImportError, OSError):
+        return False
+
+
+def main(argv: Optional[list[str]] = None) -> None:
+    """Run the publication analysis.
+
+    Options: ``--no-clustering`` skips k-means, PCA, UMAP and the elbow curve; ``--no-text-figures`` skips the
+    word clouds and spaCy keyword counts (they need the spaCy model ``en_core_web_sm``).
+    """
+    argv = sys.argv[1:] if argv is None else argv
+    include_clustering = "--no-clustering" not in argv
+    text_figures = "--no-text-figures" not in argv
     json_path = os.path.join(common.get_configs("data"), "asmr_results.json")
     logger.info(f"Loading ASMR data from {json_path}")
     data = pre_process_class.load_asmr_data(json_path)
@@ -1341,14 +1367,21 @@ def main() -> None:
     os.makedirs(analysis_dir, exist_ok=True)
     write_reproducibility_manifest(json_path, data, TEXT_SOURCE)
 
-    # Always generate wordclouds for title, description, and both
-    for src in ["title", "description", "both"]:
+    spacy_model = _spacy_model_available("en_core_web_sm")
+    if text_figures and not spacy_model:
+        logger.warning("spaCy model en_core_web_sm is not installed; skipping the verb word clouds and keyword counts "
+                       "(install it with: uv run python -m spacy download en_core_web_sm).")
+
+    # Word clouds for title, description, and both (skipped with --no-text-figures)
+    for src in (["title", "description", "both"] if text_figures else []):
         logger.info(f"Generating wordclouds for text_source='{src}'")
 
         # Raw-text wordcloud
         run_wordcloud_pipeline(data, text_source=src)
 
-        # Verb-only lemma wordcloud (cached per text_source)
+        # Verb-only lemma wordcloud (cached per text_source); needs the spaCy model
+        if not spacy_model:
+            continue
         key_class.run_verb_lemma_wordcloud_pipeline(
             data,
             text_source=src,
@@ -1362,7 +1395,9 @@ def main() -> None:
         f"spacy_keywords_{TEXT_SOURCE}.pkl",
     )
 
-    if os.path.isfile(keyword_pickle) and not FORCE_RECOMPUTE:
+    if not text_figures or not spacy_model:
+        keyword_df = None
+    elif os.path.isfile(keyword_pickle) and not FORCE_RECOMPUTE:
         logger.info(f"Loading spaCy keyword counts from pickle {keyword_pickle}")
         keyword_df = pd.read_pickle(keyword_pickle)
     else:
@@ -1378,13 +1413,15 @@ def main() -> None:
         logger.info(f"Saving spaCy keyword counts to pickle {keyword_pickle}")
         keyword_df.to_pickle(keyword_pickle)
 
-    plot_spacy_keyword_bar(
-        keyword_df,
-        filename=f"spacy_keywords_{TEXT_SOURCE}",
-    )
+    if keyword_df is not None:
+        plot_spacy_keyword_bar(
+            keyword_df,
+            filename=f"spacy_keywords_{TEXT_SOURCE}",
+        )
 
-    run_analytics_pipeline(data, text_source=TEXT_SOURCE)
-    run_elbow_analysis(text_source=TEXT_SOURCE)
+    run_analytics_pipeline(data, text_source=TEXT_SOURCE, include_clustering=include_clustering)
+    if include_clustering:
+        run_elbow_analysis(text_source=TEXT_SOURCE)
 
 
 if __name__ == "__main__":

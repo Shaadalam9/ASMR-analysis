@@ -17,7 +17,7 @@ class ConfigurationTests(unittest.TestCase):
     def test_publication_reference_date_is_fixed(self):
         self.assertEqual(
             common.get_configs("analysis_reference_date"),
-            "2026-09-01T00:00:00Z",
+            "2026-12-04T14:23:05Z",
         )
 
     def test_placeholder_collection_dates_are_unset(self):
@@ -43,7 +43,7 @@ class DerivedMeasureTests(unittest.TestCase):
                 "views": 300,
                 "likes": 30,
                 "duration": 600,
-                "uploadDate": "2026-08-02T00:00:00Z",
+                "uploadDate": "2026-11-04T14:23:05Z",
             }
         }
 
@@ -56,7 +56,7 @@ class DerivedMeasureTests(unittest.TestCase):
         self.assertAlmostEqual(row["engagement_rate"], 0.1)
         self.assertEqual(
             row["analysis_reference_date"],
-            "2026-09-01T00:00:00+00:00",
+            "2026-12-04T14:23:05+00:00",
         )
 
     def test_future_upload_has_no_daily_rate(self):
@@ -68,7 +68,7 @@ class DerivedMeasureTests(unittest.TestCase):
                 "views": 100,
                 "likes": 5,
                 "duration": 600,
-                "uploadDate": "2026-09-02T00:00:00Z",
+                "uploadDate": "2026-12-05T00:00:00Z",
             }
         }
 

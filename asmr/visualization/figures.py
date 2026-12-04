@@ -121,7 +121,7 @@ class Plots():
                 fig,
                 filename=html_path,
                 auto_open=auto_open,
-                include_plotlyjs="cdn",
+                include_plotlyjs=True,
             )
 
             if save_final:
@@ -130,7 +130,7 @@ class Plots():
                     fig,
                     filename=final_html_path,
                     auto_open=False,
-                    include_plotlyjs="cdn",
+                    include_plotlyjs=True,
                 )
 
         try:

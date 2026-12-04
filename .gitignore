@@ -232,3 +232,6 @@ paper/
 paper_focused/
 data_article/
 release/
+
+# API-only metadata (YouTube API terms: do not commit or share)
+data_api/

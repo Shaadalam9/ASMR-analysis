@@ -17,7 +17,9 @@ def _top_channels(df: pd.DataFrame, by: str, share: float = 0.01) -> set:
     ch = df["channel_id"].fillna("unknown_" + df["video_id"])
     totals = df.assign(_ch=ch).groupby("_ch")["views"].sum() if by == "views" else ch.value_counts()
     k = max(int(round(len(totals) * share)), 1)
-    return set(totals.nlargest(k).index)
+    # stable order: by total descending, ties broken by channel id, so the subset is reproducible
+    ordered = totals.sort_index().sort_values(ascending=False, kind="mergesort")
+    return set(ordered.head(k).index)
 
 
 def _subsets(df: pd.DataFrame) -> list[tuple[str, pd.DataFrame]]:
